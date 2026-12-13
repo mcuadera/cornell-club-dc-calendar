@@ -46,9 +46,9 @@ class _DescriptionParser(HTMLParser):
             href = dict(attrs).get("href") or ""
             self.anchors.append({"href": href, "text": ""})
         if tag == "li":
-            self.parts.append("\\n• ")
+            self.parts.append("\n• ")
         elif tag in self.BLOCK_TAGS:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_endtag(self, tag: str) -> None:
         if tag in self.SKIP_TAGS:
@@ -66,7 +66,7 @@ class _DescriptionParser(HTMLParser):
             if href and href != label:
                 self.parts.append(f" ({href})")
         elif tag in self.BLOCK_TAGS:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_data(self, data: str) -> None:
         if self.skip_depth:
@@ -83,15 +83,15 @@ def plain_text(value: str) -> str:
     parser = _DescriptionParser()
     parser.feed(html.unescape(value or ""))
     parser.close()
-    text = "".join(parser.parts).replace("\\r", "\\n")
+    text = "".join(parser.parts).replace("\r", "\n")
     cleaned = []
     for line in text.splitlines():
-        line = re.sub(r"[\\t ]+", " ", line).strip()
+        line = re.sub(r"[\t ]+", " ", line).strip()
         if line:
             cleaned.append(line)
         elif cleaned and cleaned[-1] != "":
             cleaned.append("")
-    return re.sub(r"\\n{3,}", "\\n\\n", "\\n".join(cleaned)).strip()
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(cleaned)).strip()
 
 
 def event_date(title: str, description: str) -> date | None:
