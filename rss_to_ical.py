@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import html
 import html.entities
+from html.parser import HTMLParser
 import os
 import re
 import sys
@@ -23,12 +24,74 @@ OUTPUT = Path(os.getenv("OUTPUT_ICS", "public/cornell-club-dc.ics"))
 LOCAL_TZ = ZoneInfo("America/New_York")
 
 
+class _DescriptionParser(HTMLParser):
+    """Extract readable event text while preserving structure and useful links."""
+
+    BLOCK_TAGS = {"p", "div", "ul", "ol", "li", "br", "tr"}
+    SKIP_TAGS = {"script", "style"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip_depth = 0
+        self.anchors: list[dict[str, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self.SKIP_TAGS:
+            self.skip_depth += 1
+            return
+        if self.skip_depth:
+            return
+        if tag == "a":
+            href = dict(attrs).get("href") or ""
+            self.anchors.append({"href": href, "text": ""})
+        if tag == "li":
+            self.parts.append("\\n• ")
+        elif tag in self.BLOCK_TAGS:
+            self.parts.append("\\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.SKIP_TAGS:
+            if self.skip_depth:
+                self.skip_depth -= 1
+            return
+        if self.skip_depth:
+            return
+        if tag == "a" and self.anchors:
+            anchor = self.anchors.pop()
+            label = anchor["text"].strip()
+            href = anchor["href"].strip()
+            if label:
+                self.parts.append(label)
+            if href and href != label:
+                self.parts.append(f" ({href})")
+        elif tag in self.BLOCK_TAGS:
+            self.parts.append("\\n")
+
+    def handle_data(self, data: str) -> None:
+        if self.skip_depth:
+            return
+        if self.anchors:
+            self.anchors[-1]["text"] += data
+        else:
+            self.parts.append(data)
+
+
 def plain_text(value: str) -> str:
-    value = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", value or "")
-    value = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</div>", "\n", value)
-    value = re.sub(r"<[^>]+>", " ", value)
-    value = html.unescape(value)
-    return re.sub(r"[\t\r ]+", " ", value).strip()
+    # Wild Apricot sometimes entity-encodes the HTML tags themselves. Decode
+    # before parsing so encoded <p>, <br>, and <a> elements are handled as markup.
+    parser = _DescriptionParser()
+    parser.feed(html.unescape(value or ""))
+    parser.close()
+    text = "".join(parser.parts).replace("\\r", "\\n")
+    cleaned = []
+    for line in text.splitlines():
+        line = re.sub(r"[\\t ]+", " ", line).strip()
+        if line:
+            cleaned.append(line)
+        elif cleaned and cleaned[-1] != "":
+            cleaned.append("")
+    return re.sub(r"\\n{3,}", "\\n\\n", "\\n".join(cleaned)).strip()
 
 
 def event_date(title: str, description: str) -> date | None:
@@ -109,6 +172,46 @@ def fetch_feed() -> bytes:
         return response.read()
 
 
+def write_index() -> None:
+    """Create the Pages landing page alongside the generated calendar feed."""
+    page = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Subscribe to the Cornell Club of Washington DC events calendar.">
+  <title>Cornell Club of Washington — Events Calendar</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { max-width: 680px; margin: 12vh auto; padding: 0 24px; line-height: 1.6; }
+    h1 { line-height: 1.15; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
+    a.button { display: inline-block; padding: 11px 16px; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; font-weight: 600; }
+    code { overflow-wrap: anywhere; }
+    .muted { opacity: .75; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="muted">CORNELL CLUB OF WASHINGTON</p>
+    <h1>Events Calendar</h1>
+    <p>Subscribe to Cornell Club of Washington events in Apple Calendar, Google Calendar, Outlook, or another calendar app that supports iCalendar subscriptions.</p>
+    <div class="actions">
+      <a class="button" href="webcal://mcuadera.github.io/cornell-club-dc-calendar/cornell-club-dc.ics">Subscribe to calendar</a>
+      <a class="button" href="cornell-club-dc.ics">View calendar feed</a>
+    </div>
+    <h2>Calendar feed URL</h2>
+    <p><code>https://mcuadera.github.io/cornell-club-dc-calendar/cornell-club-dc.ics</code></p>
+    <p class="muted">The feed is refreshed automatically every six hours. Calendar apps may take additional time to check for updates.</p>
+    <p><a href="https://cornellclubdc.org/">Visit the Cornell Club of Washington website</a></p>
+  </main>
+</body>
+</html>
+"""
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    (OUTPUT.parent / "index.html").write_text(page, encoding="utf-8")
+
+
 def convert(xml_bytes: bytes) -> tuple[str, int, int]:
     # Wild Apricot places HTML markup directly inside RSS description elements.
     # Protect that markup as CDATA before parsing so HTML entities and attributes
@@ -166,6 +269,7 @@ def convert(xml_bytes: bytes) -> tuple[str, int, int]:
     lines.append("END:VCALENDAR")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text("\r\n".join(fold_line(line) for line in lines) + "\r\n", encoding="utf-8")
+    write_index()
     return str(OUTPUT), added, skipped
 
 
