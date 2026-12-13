@@ -179,31 +179,95 @@ def write_index() -> None:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Subscribe to the Cornell Club of Washington DC events calendar.">
-  <title>Cornell Club of Washington — Events Calendar</title>
+  <meta name="description" content="Subscribe to the Cornell Club of Washington events calendar.">
+  <meta name="theme-color" content="#B31B1B">
+  <title>Cornell Club of Washington | Events Calendar</title>
   <style>
-    :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    body { max-width: 680px; margin: 12vh auto; padding: 0 24px; line-height: 1.6; }
-    h1 { line-height: 1.15; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
-    a.button { display: inline-block; padding: 11px 16px; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; font-weight: 600; }
-    code { overflow-wrap: anywhere; }
-    .muted { opacity: .75; }
+    :root {
+      color-scheme: light;
+      --cornell-red: #B31B1B;
+      --ink: #242424;
+      --muted: #666;
+      --paper: #faf9f6;
+      --line: #e8e2dc;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.6; }
+    .topbar { height: 9px; background: var(--cornell-red); }
+    main { width: min(760px, calc(100% - 40px)); margin: 0 auto; padding: 64px 0 42px; }
+    .eyebrow { color: var(--cornell-red); font-size: .76rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { max-width: 620px; margin: 12px 0 16px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.5rem, 7vw, 4rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.04; }
+    .intro { max-width: 620px; color: #505050; font-size: 1.08rem; }
+    .hero { padding: 0 0 34px; border-bottom: 1px solid var(--line); }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
+    a.button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 11px 18px; border: 1px solid var(--cornell-red); border-radius: 5px; color: var(--cornell-red); font-weight: 700; text-decoration: none; }
+    a.button.primary { background: var(--cornell-red); color: white; }
+    a.button:hover { filter: brightness(.92); }
+    .feed { margin-top: 24px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+    .feed-label { margin: 0 0 5px; color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    code { overflow-wrap: anywhere; font-size: .9rem; }
+    h2 { margin: 34px 0 12px; font-family: Georgia, "Times New Roman", serif; font-size: 1.65rem; font-weight: 600; }
+    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .step-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+    .step-card h3 { margin: 0 0 9px; font-size: 1.02rem; }
+    .step-card ol { margin: 0; padding-left: 19px; color: #505050; font-size: .94rem; }
+    .step-card li + li { margin-top: 7px; }
+    .note { margin: 18px 0 0; color: var(--muted); font-size: .9rem; }
+    .club-link { color: var(--cornell-red); font-weight: 650; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    footer { margin-top: 46px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; }
+    @media (max-width: 600px) {
+      main { padding-top: 42px; }
+      .steps { grid-template-columns: 1fr; }
+      .actions a { width: 100%; }
+    }
   </style>
 </head>
 <body>
+  <div class="topbar" aria-hidden="true"></div>
   <main>
-    <p class="muted">CORNELL CLUB OF WASHINGTON</p>
-    <h1>Events Calendar</h1>
-    <p>Subscribe to Cornell Club of Washington events in Apple Calendar, Google Calendar, Outlook, or another calendar app that supports iCalendar subscriptions.</p>
-    <div class="actions">
-      <a class="button" href="webcal://mcuadera.github.io/cornell-club-dc-calendar/cornell-club-dc.ics">Subscribe to calendar</a>
-      <a class="button" href="cornell-club-dc.ics">View calendar feed</a>
-    </div>
-    <h2>Calendar feed URL</h2>
-    <p><code>https://mcuadera.github.io/cornell-club-dc-calendar/cornell-club-dc.ics</code></p>
-    <p class="muted">The feed is refreshed automatically every six hours. Calendar apps may take additional time to check for updates.</p>
-    <p><a href="https://cornellclubdc.org/">Visit the Cornell Club of Washington website</a></p>
+    <section class="hero">
+      <div class="eyebrow">Cornell Club of Washington</div>
+      <h1>Good things happen when Big Red gets together.</h1>
+      <p class="intro">Keep up with club gatherings, programs, and events around the Washington, DC area. Add the calendar once and new events will appear automatically.</p>
+      <div class="actions">
+        <a class="button primary" href="webcal://mcuadera.github.io/cornell-club-dc-calendar/cornell-club-dc.ics">Subscribe to calendar</a>
+        <a class="button" href="cornell-club-dc.ics">Open calendar feed</a>
+      </div>
+      <div class="feed">
+        <p class="feed-label">Calendar subscription address</p>
+        <code>https://mcuadera.github.io/cornell-club-dc-calendar/cornell-club-dc.ics</code>
+      </div>
+    </section>
+
+    <section aria-labelledby="subscribe-heading">
+      <h2 id="subscribe-heading">How to subscribe</h2>
+      <div class="steps">
+        <article class="step-card">
+          <h3>Apple Calendar / iCloud</h3>
+          <ol>
+            <li>On a Mac, open Calendar and choose <strong>File → New Calendar Subscription</strong>.</li>
+            <li>Paste the calendar address above and select <strong>Subscribe</strong>.</li>
+            <li>Choose your refresh settings. To see it on your other Apple devices, make sure Calendar is enabled for iCloud.</li>
+          </ol>
+          <p class="note">On iPhone or iPad: go to Settings → Apps → Calendar → Calendar Accounts → Add Account → Other → Add Subscribed Calendar, then paste the address.</p>
+        </article>
+        <article class="step-card">
+          <h3>Google Calendar</h3>
+          <ol>
+            <li>Open <a class="club-link" href="https://calendar.google.com/">Google Calendar</a> in a web browser.</li>
+            <li>Next to <strong>Other calendars</strong>, select <strong>＋</strong>, then <strong>From URL</strong>.</li>
+            <li>Paste the calendar address and choose <strong>Add calendar</strong>.</li>
+          </ol>
+          <p class="note">Google Calendar subscriptions are added on the web. The calendar will then sync to devices using that Google account.</p>
+        </article>
+      </div>
+    </section>
+
+    <p class="note">The event feed is refreshed automatically every six hours. Calendar providers control how often they check subscribed calendars, so updates may not appear immediately.</p>
+    <p><a class="club-link" href="https://cornellclubdc.org/">Visit the Cornell Club of Washington website</a> for event details and club information.</p>
+
+    <footer>Independently developed by Mervin Cuadera. Not an official Cornell University website.</footer>
   </main>
 </body>
 </html>
