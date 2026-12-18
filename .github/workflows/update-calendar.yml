@@ -38,6 +38,9 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: public
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish calendar
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
